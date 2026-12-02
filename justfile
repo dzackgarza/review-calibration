@@ -35,7 +35,8 @@ review-packet:
     staging="$(mktemp -d)"
     trap 'rm -rf "$staging"' EXIT
 
-    cat > "$staging/PROMPT.md" <<'PROMPT'
+    printf '%s\n' '# Review focus: lattice spike calibration slice' > "$staging/PROMPT.md"
+    cat >> "$staging/PROMPT.md" <<'PROMPT'
 
     This repository is a frozen slice of lattice-category spike work. The
     active code surface is `lattice_spike_slice/`. Reviews are advisory:
