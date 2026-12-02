@@ -1,4 +1,3 @@
-# ai-review-ci contract variables consumed by doctor and workflow installers.
 ai_review_ci_schema_version := "1"
 ai_review_ci_profile := "python"
 ai_review_ci_ref := "main"
@@ -8,29 +7,28 @@ ai_review_ci_local_delegation := "global-justfile"
 ai_review_ci_default_branch := "main"
 
 
-# Run commit-tier Python QC through the central implementation.
+[private]
 test-commit:
     @just -f ~/ai-review-ci/justfiles/python.just -d . test-commit
 
-# Run the full Python test suite before pushing.
+[private]
 test-push:
     @just -f ~/ai-review-ci/justfiles/python.just -d . test-push
 
-# Run CI acceptance QC through the central implementation.
+[private]
 test-ci:
     @just -f ~/ai-review-ci/justfiles/python.just -d . test-ci
 
-# Score a reviewer artifact against GROUND_TRUTH.md (experimenter tool).
+[private]
 score artifact:
     python3 src/score.py "{{artifact}}"
 
-# Normalize CI metadata JSON to full artifact shape, then score.
+[private]
 score-metadata metadata:
     python3 scripts/normalize_metadata.py "{{metadata}}" -o /tmp/cal-normalized.json
     python3 src/score.py /tmp/cal-normalized.json
 
-# Assemble review-packet.tar for advisory review workflows.
-# GROUND_TRUTH.md and SCORING.md are NEVER included.
+[private]
 review-packet:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -38,7 +36,6 @@ review-packet:
     trap 'rm -rf "$staging"' EXIT
 
     cat > "$staging/PROMPT.md" <<'PROMPT'
-    # Review focus: lattice spike calibration slice
 
     This repository is a frozen slice of lattice-category spike work. The
     active code surface is `lattice_spike_slice/`. Reviews are advisory:
@@ -74,3 +71,7 @@ review-packet:
         --mtime='UTC 2020-01-01' --format=gnu \
         -cf review-packet.tar -C "$staging" .
     echo "review-packet.tar: $(tar -tf review-packet.tar | grep -c -v '/$') files"
+
+[doc("Run one test file or an exact case in that file.")]
+test-file file case="":
+    @ai-test-focus --runner pytest --file {{quote(file)}} {{if case == "" { "" } else { "--case " + quote(case) }}}
